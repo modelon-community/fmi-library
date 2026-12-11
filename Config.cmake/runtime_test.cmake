@@ -154,6 +154,10 @@ add_executable(fmi_zip_unzip_test ${FMIL_TEST_DIR}/fmi_zip_unzip_test.c )
 target_link_libraries(fmi_zip_unzip_test fmizip)
 target_include_directories(fmi_zip_unzip_test PRIVATE ${FMIL_TEST_INCLUDE_DIRS})
 
+add_executable(fmi_zip_unzip_unsafe_paths_test ${FMIL_TEST_DIR}/fmi_zip_unzip_unsafe_paths_test.c )
+target_link_libraries(fmi_zip_unzip_unsafe_paths_test fmizip)
+target_include_directories(fmi_zip_unzip_unsafe_paths_test PRIVATE ${FMIL_TEST_INCLUDE_DIRS})
+
 add_executable(fmi_import_test
                     ${FMIL_TEST_DIR}/fmi_import_test.c
                     ${FMIL_TEST_DIR}/FMI1/fmi1_import_test.c
@@ -165,6 +169,7 @@ target_include_directories(fmi_import_test PRIVATE ${FMIL_TEST_INCLUDE_DIRS})
 set_target_properties(
     fmi_zip_zip_test
     fmi_zip_unzip_test
+    fmi_zip_unzip_unsafe_paths_test
     fmi_import_test
     PROPERTIES FOLDER "Test")
 # include CTest gives more options (such as running valgrind automatically)
@@ -184,6 +189,7 @@ if(FMILIB_BUILD_BEFORE_TESTS)
 endif()
 
 add_test(NAME ctest_fmi_zip_unzip_test COMMAND fmi_zip_unzip_test)
+add_test(NAME ctest_fmi_zip_unzip_unsafe_paths_test COMMAND fmi_zip_unzip_unsafe_paths_test)
 add_test(NAME ctest_fmi_zip_zip_test COMMAND fmi_zip_zip_test)
 
 
@@ -250,6 +256,7 @@ if(FMILIB_BUILD_BEFORE_TESTS)
         ctest_fmi_import_test_me_3
         ctest_fmi_import_test_cs_3
         ctest_fmi_zip_unzip_test
+        ctest_fmi_zip_unzip_unsafe_paths_test
         ctest_fmi_zip_zip_test
         PROPERTIES DEPENDS ctest_build_all)
 endif()

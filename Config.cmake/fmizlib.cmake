@@ -30,8 +30,8 @@ if(FMILIB_SYSTEM_ZLIB)
 
 else() # build zlib from ThirdParty/zlib
 
-    set(ZLIB_PREFIX "${FMILIB_THIRDPARTYLIBS}/Zlib/zlib-1.3.1")
-    set(ZLIB_SOURCE_DIR "${FMILIB_THIRDPARTYLIBS}/Zlib/zlib-1.3.1")
+    set(ZLIB_PREFIX "${FMILIB_THIRDPARTYLIBS}/Zlib/zlib-1.4")
+    set(ZLIB_SOURCE_DIR "${FMILIB_THIRDPARTYLIBS}/Zlib/zlib-1.4")
     set(ZLIB_INSTALL_DIR "${CMAKE_BINARY_DIR}/zlibext/install")
 
     include(ExternalProject)
@@ -45,20 +45,20 @@ else() # build zlib from ThirdParty/zlib
         STAMP_DIR   "${CMAKE_BINARY_DIR}/zlibext/stamp"
     )
 
+    # zlib >= 1.3.2 CMake: build only the static library, no tests/examples.
+    # The install step is still needed to get zlib.h and the generated zconf.h
+    # into ${ZLIB_INSTALL_DIR}/include.
     set(ZLIB_SETTINGS
-        -DBUILD_SHARED_LIBS:BOOL=OFF
+        -DZLIB_BUILD_SHARED:BOOL=OFF
+        -DZLIB_BUILD_STATIC:BOOL=ON
+        -DZLIB_BUILD_TESTING:BOOL=OFF
+        -DZLIB_INSTALL:BOOL=ON
         -DCMAKE_POSITION_INDEPENDENT_CODE:BOOL=ON
-        -DSKIP_INSTALL_FILES:BOOL=ON
-        -DSKIP_INSTALL_HEADERS:BOOL=OFF
-        -DSKIP_INSTALL_ALL:BOOL=OFF
         -DCMAKE_INSTALL_PREFIX:PATH=${CMAKE_BINARY_DIR}/zlibext/install
+        -DCMAKE_INSTALL_LIBDIR:PATH=lib
+        -DCMAKE_INSTALL_INCLUDEDIR:PATH=include
         -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
     )
-    if (FMILIB_INSTALL_SUBLIBS)
-        list(APPEND ZLIB_SETTINGS -DSKIP_INSTALL_LIBRARIES:BOOL=OFF)
-    else()
-    	list(APPEND ZLIB_SETTINGS -DSKIP_INSTALL_LIBRARIES:BOOL=ON)
-    endif()
 
     ExternalProject_Add_Step(
         zlibext dependent_reconfigure
@@ -66,28 +66,37 @@ else() # build zlib from ThirdParty/zlib
         DEPENDERS build
         COMMAND ${CMAKE_COMMAND} -E echo "Running:  ${CMAKE_COMMAND} -G \"${CMAKE_GENERATOR}\"  ${ZLIB_SETTINGS} ${ZLIB_SOURCE_DIR}"
         COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}" ${ZLIB_SETTINGS} "${ZLIB_SOURCE_DIR}"
-         # COMMAND: Cleans up changes to the source dir made by the zlib build system.
-        COMMAND ${CMAKE_COMMAND} -E rename ${ZLIB_SOURCE_DIR}/zconf.h.included ${ZLIB_SOURCE_DIR}/zconf.h
         DEPENDS ${CMAKE_BINARY_DIR}/CMakeCache.txt
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/zlibext
     )
 
-    # Fixes for zlib naming irregularities based on platform
-    if(WIN32)
-        set(ZLIB_LIB_SUFFIX lib)
+    # zlib static library naming (zlib >= 1.3.2 CMake):
+    #   Unix/Cygwin: libz.a, MinGW: libzs.a, MSVC: libzs.lib
+    #   On WIN32 zlib forces CMAKE_DEBUG_POSTFIX "d" (e.g. libzsd.a, libzsd.lib).
+    if(WIN32 AND NOT CYGWIN)
+        set(ZLIB_LIB_SUFFIX s)
+        set(ZLIB_WIN32_DEBUG_POSTFIX d)
     endif()
-    set(ZLIB_LIB_PREFIX ${CMAKE_STATIC_LIBRARY_PREFIX})
-
+    if(MSVC)
+        set(ZLIB_LIB_PREFIX lib)
+    else()
+        set(ZLIB_LIB_PREFIX ${CMAKE_STATIC_LIBRARY_PREFIX})
+    endif()
 
     if("${CMAKE_CFG_INTDIR}" STREQUAL ".")
         set(ZLIB_LIBDIR "${CMAKE_BINARY_DIR}/zlibext")
-        set(ZLIB_DEBUG_POSTFIX "")  # Using CMAKE_DEBUG_POSTFIX doesn't seem to work reliably
+        if("${CMAKE_BUILD_TYPE}" STREQUAL "Debug")
+            set(ZLIB_DEBUG_POSTFIX "${ZLIB_WIN32_DEBUG_POSTFIX}")
+        else()
+            set(ZLIB_DEBUG_POSTFIX "")
+        endif()
+        set(zlib_lib       "${ZLIB_LIBDIR}/${ZLIB_LIB_PREFIX}z${ZLIB_LIB_SUFFIX}${ZLIB_DEBUG_POSTFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+        set(zlib_lib_debug "${zlib_lib}")
     else()
         set(ZLIB_LIBDIR "${CMAKE_BINARY_DIR}/zlibext/${CMAKE_CFG_INTDIR}")
-        set(ZLIB_DEBUG_POSTFIX d)
+        set(zlib_lib       "${ZLIB_LIBDIR}/${ZLIB_LIB_PREFIX}z${ZLIB_LIB_SUFFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
+        set(zlib_lib_debug "${ZLIB_LIBDIR}/${ZLIB_LIB_PREFIX}z${ZLIB_LIB_SUFFIX}${ZLIB_WIN32_DEBUG_POSTFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
     endif()
-    set(zlib_lib       "${ZLIB_LIBDIR}/${ZLIB_LIB_PREFIX}z${ZLIB_LIB_SUFFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
-    set(zlib_lib_debug "${ZLIB_LIBDIR}/${ZLIB_LIB_PREFIX}z${ZLIB_LIB_SUFFIX}${ZLIB_DEBUG_POSTFIX}${CMAKE_STATIC_LIBRARY_SUFFIX}")
 
     add_custom_command(
         # OUTPUT: Workaround to make it explicit that target 'zlib' produces 'zlib_lib'. (Ninja complains otherwise.)

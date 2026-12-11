@@ -6,6 +6,11 @@ Note that version 2.1 is the first version with release notes. Please see the co
 
 ## FUTURE
 
+- Resolved reported vulnerability issues:
+    - Updated to zlib 1.4 (from version 1.3.1).
+    - Updated to minizip 1.4 (from version 1.3.1), as bundled in zlib's contrib/minizip.
+- The bundled zlib is now built with zlib's own, unmodified CMake build (static library only).
+
 ## 3.0.4
 
 - Add FMILIB_EXTERNAL_LIBS option to enable external zlib/minizip/expat dependencies

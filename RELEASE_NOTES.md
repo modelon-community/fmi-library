@@ -6,6 +6,14 @@ Note that version 2.1 is the first version with release notes. Please see the co
 
 ## FUTURE
 
+- Resolved reported vulnerability issues:
+    - Updated to zlib 1.4 (from version 1.3.1).
+    - Updated to minizip 1.4 (from version 1.3.1), as bundled in zlib's contrib/minizip.
+    - Synced the FMU unzip code (`fmi_miniunz.c`) with minizip 1.4's `miniunz.c`. Entry names are now sanitized
+      with `safe_path()`, so FMU entries can no longer be extracted outside the target directory
+      (for example via `..\`, absolute paths or Windows drive letters), and names longer than 255 characters
+      are no longer truncated. A corrupt FMU entry now makes unpacking fail instead of being silently ignored.
+- The bundled zlib is now built with zlib's own, unmodified CMake build (static library only).
 - Minizip: use localtime_r instead of localtime on POSIX systems. Avoids problems in multithreaded applications.
 - Fixed the issue that `fmi3SetIntervalDecimal`, `fmi3SetIntervalFraction`, `fmi3SetShiftDecimal` and `fmi3SetShiftFraction` 
   were not loaded for Scheduled-Execution FMUs.
